@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equilytics - Horse Training Management System</title>
+    <meta name="description" content="Professional horse training schedule management with print functionality for up to 150 horses">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f8fafc; height: 100vh; }
+        .app-container { display: flex; height: 100vh; }
+        .sidebar { width: 300px; background: white; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); display: flex; flex-direction: column; }
+        .header { padding: 24px; color: white; background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%); }
+        .logo-area { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .logo-icon { width: 32px; height: 32px; background: rgba(255, 255, 255, 0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .company-name { font-size: 18px; font-weight: bold; }
+        .tagline { font-size: 14px; opacity: 0.9; }
+        .badges { margin-top: 12px; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; margin-right: 8px; }
+        .badge-admin { background: rgba(239, 68, 68, 0.9); }
+        .badge-contributor { background: rgba(34, 197, 94, 0.9); }
+        .nav-menu { flex: 1; padding: 16px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px; margin-bottom: 4px; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+        .nav-item:hover { background: #f9fafb; }
+        .nav-item.active { background: #dbeafe; color: #1d4ed8; border-right: 2px solid #1d4ed8; }
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .top-bar { background: white; border-bottom: 1px solid #e5e7eb; padding: 16px 24px; }
+        .top-bar-content { display: flex; justify-content: space-between; align-items: center; }
+        .page-title { font-size: 20px; font-weight: 600; color: #111827; }
+        .date-display { color: #6b7280; font-size: 14px; }
+        .content-area { flex: 1; overflow-y: auto; padding: 24px; }
+        .schedule-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .date-nav { display: flex; gap: 16px; align-items: center; }
+        .date-btn { padding: 8px 16px; border-radius: 8px; border: none; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+        .date-btn.active { background: #2563eb; color: white; }
+        .date-btn:not(.active) { background: #f3f4f6; color: #374151; }
+        .actions { display: flex; gap: 12px; }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%); color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn-print { background: #7c3aed; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .schedule-info { margin-bottom: 32px; }
+        .schedule-title { font-size: 32px; font-weight: bold; color: #111827; margin-bottom: 8px; }
+        .schedule-date { font-size: 24px; color: #374151; margin-bottom: 4px; }
+        .workout-count { color: #6b7280; }
+        .workout-list { display: flex; flex-direction: column; gap: 16px; }
+        .workout-card { background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb; padding: 24px; }
+        .workout-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+        .workout-main { display: flex; gap: 16px; flex: 1; }
+        .completion-btn { background: none; border: none; cursor: pointer; color: #6b7280; font-size: 20px; }
+        .workout-details { flex: 1; }
+        .horse-info { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+        .horse-name { font-size: 18px; font-weight: 600; color: #111827; }
+        .horse-type { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .type-endurance { background: #dbeafe; color: #1d4ed8; }
+        .type-hybrid { background: #f3e8ff; color: #7c3aed; }
+        .workout-description { color: #374151; margin-bottom: 16px; font-size: 16px; }
+        .workout-meta { display: flex; gap: 24px; font-size: 14px; color: #6b7280; }
+        .meta-item { display: flex; gap: 4px; }
+        .meta-label { font-weight: 500; }
+        .workout-notes { margin-top: 12px; padding: 12px; background: #f9fafb; border-radius: 8px; font-size: 14px; color: #6b7280; font-style: italic; }
+        .delete-btn { color: #ef4444; background: none; border: none; padding: 4px; cursor: pointer; }
+        
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal.show { display: flex; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 32px; border-radius: 12px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-title { font-size: 20px; font-weight: bold; }
+        .close-btn { background: none; border: none; font-size: 24px; cursor: pointer; }
+        .section-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+        .date-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+        .date-option { padding: 16px; border: 2px solid #e5e7eb; border-radius: 8px; text-align: center; cursor: pointer; }
+        .date-option.selected { border-color: #2563eb; background: #dbeafe; }
+        .date-option-day { font-weight: 600; }
+        .date-option-date { font-size: 12px; color: #6b7280; }
+        .org-options { margin-bottom: 32px; }
+        .org-option { display: flex; align-items: center; gap: 12px; padding: 16px; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer; margin-bottom: 16px; }
+        .org-option.selected { border-color: #2563eb; background: #dbeafe; }
+        .org-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; background: #6b7280; }
+        .org-icon.selected { background: #2563eb; }
+        .org-content { flex: 1; }
+        .org-title { font-weight: 600; margin-bottom: 4px; }
+        .org-description { font-size: 14px; color: #6b7280; }
+        .modal-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 1px solid #e5e7eb; }
+        .horse-count { font-size: 14px; color: #6b7280; }
+        .modal-actions { display: flex; gap: 12px; }
+        .btn-secondary { background: white; color: #374151; border: 1px solid #d1d5db; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+
+        /* Demo Banner */
+        .demo-banner { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; text-align: center; padding: 12px; font-weight: 600; }
+        .demo-banner a { color: white; text-decoration: underline; }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .app-container { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; }
+            .nav-menu { display: none; }
+            .schedule-header { flex-direction: column; gap: 16px; align-items: stretch; }
+            .date-nav { justify-content: center; }
+            .actions { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-banner">
+        🐎 EQUILYTICS DEMO - Professional Horse Training Management System - Contact: <a href="mailto:admin@equilytics.com">admin@equilytics.com</a>
+    </div>
+    
+    <div class="app-container">
+        <div class="sidebar">
+            <div class="header">
+                <div class="logo-area">
+                    <div class="logo-icon">🎯</div>
+                    <div>
+                        <div class="company-name">Equilytics Pty Ltd</div>
+                        <div class="tagline">Art and Science of Training</div>
+                    </div>
+                </div>
+                <div class="badges">
+                    <span class="badge badge-admin">Administrator</span>
+                    <span class="badge badge-contributor">Trainer</span>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item" onclick="showModule('dashboard')">🏠 Dashboard</div>
+                <div class="nav-item" onclick="showModule('horses')">🐎 Horses</div>
+                <div class="nav-item" onclick="showModule('workouts')">💪 Workouts</div>
+                <div class="nav-item" onclick="showModule('blocks')">🎯 Blocks</div>
+                <div class="nav-item active" onclick="showModule('schedule')">📅 Schedule</div>
+                <div class="nav-item" onclick="showModule('timeline')">⏱️ Timeline</div>
+                <div class="nav-item" onclick="showModule('settings')">⚙️ Settings</div>
+                <div class="nav-item" onclick="showModule('analytics')">📊 Analytics</div>
+            </nav>
+        </div>
+
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="top-bar-content">
+                    <h2 class="page-title">Training Schedule</h2>
+                    <div class="date-display">Monday, October 21, 2025</div>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <div class="schedule-header">
+                    <div class="date-nav">
+                        <button class="date-btn active" onclick="selectDay('today')">Today</button>
+                        <button class="date-btn" onclick="selectDay('tomorrow')">Tomorrow</button>
+                        <input type="date" class="date-picker" onchange="selectCustomDay(this.value)">
+                    </div>
+                    <div class="actions">
+                        <button class="btn-primary" onclick="addAssignment()">➕ Add Assignment</button>
+                        <button class="btn-print" onclick="showPrintModal()">🖨️ Print Schedule</button>
+                    </div>
+                </div>
+
+                <div class="schedule-info">
+                    <h1 class="schedule-title">Daily Training Schedule</h1>
+                    <h2 class="schedule-date" id="currentDate">Monday, October 21, 2025</h2>
+                    <p class="workout-count" id="workoutCount">3 workouts scheduled</p>
+                </div>
+
+                <div class="workout-list" id="workoutList">
+                    <!-- Today's Workouts -->
+                    <div class="workout-card">
+                        <div class="workout-header">
+                            <div class="workout-main">
+                                <button class="completion-btn" onclick="toggleComplete(this)">✅</button>
+                                <div class="workout-details">
+                                    <div class="horse-info">
+                                        <h3 class="horse-name">Torranzino</h3>
+                                        <span class="horse-type type-endurance">Endurance</span>
+                                    </div>
+                                    <p class="workout-description">1200m home 400 in 24 sec</p>
+                                    <div class="workout-meta">
+                                        <div class="meta-item"><span class="meta-label">Zone:</span> 5</div>
+                                        <div class="meta-item"><span class="meta-label">Location:</span> Horsham Track</div>
+                                    </div>
+                                    <div class="workout-notes">Development of Glycolytic Capacity referred to as VLa max</div>
+                                </div>
+                            </div>
+                            <button class="delete-btn" onclick="deleteWorkout(this)">🗑️</button>
+                        </div>
+                    </div>
+
+                    <div class="workout-card">
+                        <div class="workout-header">
+                            <div class="workout-main">
+                                <button class="completion-btn" onclick="toggleComplete(this)">✅</button>
+                                <div class="workout-details">
+                                    <div class="horse-info">
+                                        <h3 class="horse-name">Steparty</h3>
+                                        <span class="horse-type type-hybrid">Hybrid</span>
+                                    </div>
+                                    <p class="workout-description">2 x 5min 4deg 1min rec 30km/hr</p>
+                                    <div class="workout-meta">
+                                        <div class="meta-item"><span class="meta-label">Zone:</span> 2</div>
+                                        <div class="meta-item"><span class="meta-label">Location:</span> High Speed Treadmill</div>
+                                        <div class="meta-item"><span class="meta-label">Duration:</span> 30 min</div>
+                                        <div class="meta-item"><span class="meta-label">RPE:</span> 7/10</div>
+                                    </div>
+                                    <div class="workout-notes">Slow twitch fiber training for aerobic base development</div>
+                                </div>
+                            </div>
+                            <button class="delete-btn" onclick="deleteWorkout(this)">🗑️</button>
+                        </div>
+                    </div>
+
+                    <div class="workout-card">
+                        <div class="workout-header">
+                            <div class="workout-main">
+                                <button class="completion-btn" onclick="toggleComplete(this)">✅</button>
+                                <div class="workout-details">
+                                    <div class="horse-info">
+                                        <h3 class="horse-name">Poison Chalice</h3>
+                                        <span class="horse-type type-hybrid">Hybrid</span>
+                                    </div>
+                                    <p class="workout-description">Jump Out - 600m barrier trial</p>
+                                    <div class="workout-meta">
+                                        <div class="meta-item"><span class="meta-label">Zone:</span> 5</div>
+                                        <div class="meta-item"><span class="meta-label">Location:</span> Major Race Track</div>
+                                    </div>
+                                    <div class="workout-notes">VLa max workout focusing on lactate production and speed</div>
+                                </div>
+                            </div>
+                            <button class="delete-btn" onclick="deleteWorkout(this)">🗑️</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Modal -->
+    <div id="printModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Print Training Schedule</h2>
+                <button class="close-btn" onclick="closePrintModal()">&times;</button>
+            </div>
+            
+            <div>
+                <h3 class="section-title">Select Day to Print</h3>
+                <div class="date-options">
+                    <div class="date-option selected" onclick="selectPrintDate(this, 'today')">
+                        <div class="date-option-day">Today</div>
+                        <div class="date-option-date">21/10/2025</div>
+                    </div>
+                    <div class="date-option" onclick="selectPrintDate(this, 'tomorrow')">
+                        <div class="date-option-day">Tomorrow</div>
+                        <div class="date-option-date">22/10/2025</div>
+                    </div>
+                    <div class="date-option" onclick="selectPrintDate(this, 'dayafter')">
+                        <div class="date-option-day">Day After</div>
+                        <div class="date-option-date">23/10/2025</div>
+                    </div>
+                </div>
+
+                <h3 class="section-title">Choose Organization Method:</h3>
+                <div class="org-options">
+                    <div class="org-option selected" onclick="selectOrg(this, 'zone')">
+                        <div class="org-icon selected">🎯</div>
+                        <div class="org-content">
+                            <div class="org-title">Group by Training Zone</div>
+                            <div class="org-description">Organize horses by intensity (Zone 1, Zone 2, etc.) - Best for managing workout intensity</div>
+                        </div>
+                    </div>
+                    <div class="org-option" onclick="selectOrg(this, 'location')">
+                        <div class="org-icon">📍</div>
+                        <div class="org-content">
+                            <div class="org-title">Group by Location</div>
+                            <div class="org-description">Organize horses by training venue (Track, Pool, Treadmill) - Best for facility logistics</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <div class="horse-count">10 horses scheduled for selected date</div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="closePrintModal()">Cancel</button>
+                    <button class="btn-print" onclick="doPrint()">🖨️ Print Schedule</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentView = 'today';
+        let printDate = 'today';
+        let printOrg = 'zone';
+
+        // Tomorrow's data for demonstration
+        const tomorrowWorkouts = `
+            <div class="workout-card">
+                <div class="workout-header">
+                    <div class="workout-main">
+                        <button class="completion-btn" onclick="toggleComplete(this)">⭕</button>
+                        <div class="workout-details">
+                            <div class="horse-info">
+                                <h3 class="horse-name">Thunder Strike</h3>
+                                <span class="horse-type type-endurance">Endurance</span>
+                            </div>
+                            <p class="workout-description">3000m steady gallop at 400m/min pace</p>
+                            <div class="workout-meta">
+                                <div class="meta-item"><span class="meta-label">Zone:</span> 3</div>
+                                <div class="meta-item"><span class="meta-label">Location:</span> Major Race Track</div>
+                                <div class="meta-item"><span class="meta-label">Duration:</span> 45 min</div>
+                            </div>
+                            <div class="workout-notes">Aerobic capacity development session</div>
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteWorkout(this)">🗑️</button>
+                </div>
+            </div>
+            <div class="workout-card">
+                <div class="workout-header">
+                    <div class="workout-main">
+                        <button class="completion-btn" onclick="toggleComplete(this)">⭕</button>
+                        <div class="workout-details">
+                            <div class="horse-info">
+                                <h3 class="horse-name">Golden Arrow</h3>
+                                <span class="horse-type type-hybrid">Hybrid</span>
+                            </div>
+                            <p class="workout-description">Pool session - 20min continuous swimming</p>
+                            <div class="workout-meta">
+                                <div class="meta-item"><span class="meta-label">Zone:</span> 2</div>
+                                <div class="meta-item"><span class="meta-label">Location:</span> Pool</div>
+                                <div class="meta-item"><span class="meta-label">Duration:</span> 30 min</div>
+                            </div>
+                            <div class="workout-notes">Recovery and cross-training session</div>
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteWorkout(this)">🗑️</button>
+                </div>
+            </div>
+        `;
+
+        function showModule(module) {
+            if (module !== 'schedule') {
+                alert('🚧 ' + module.charAt(0).toUpperCase() + module.slice(1) + ' module - Available in full version!\\n\\nThis demo focuses on Schedule Management and Print functionality.\\n\\nContact admin@equilytics.com for full system access.');
+            }
+        }
+
+        function selectDay(day) {
+            document.querySelectorAll('.date-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            currentView = day;
+            const workoutList = document.getElementById('workoutList');
+            const dateEl = document.getElementById('currentDate');
+            const countEl = document.getElementById('workoutCount');
+            
+            if (day === 'tomorrow') {
+                workoutList.innerHTML = tomorrowWorkouts;
+                dateEl.textContent = 'Tuesday, October 22, 2025';
+                countEl.textContent = '2 workouts scheduled';
+            } else {
+                location.reload();
+            }
+        }
+
+        function toggleComplete(btn) {
+            btn.textContent = btn.textContent === '✅' ? '⭕' : '✅';
+            
+            // Visual feedback
+            const card = btn.closest('.workout-card');
+            if (btn.textContent === '✅') {
+                card.style.opacity = '0.7';
+                card.style.backgroundColor = '#f0fdf4';
+            } else {
+                card.style.opacity = '1';
+                card.style.backgroundColor = 'white';
+            }
+        }
+
+        function deleteWorkout(btn) {
+            if (confirm('🗑️ Delete this workout assignment?\\n\\nThis will remove it from the schedule.')) {
+                const card = btn.closest('.workout-card');
+                card.style.transition = 'all 0.3s ease';
+                card.style.transform = 'translateX(-100%)';
+                card.style.opacity = '0';
+                
+                setTimeout(() => {
+                    card.remove();
+                    updateCount();
+                }, 300);
+            }
+        }
+
+        function addAssignment() {
+            alert('🐎 Add Assignment Feature\\n\\nIn the full version, you can:\\n• Add new horses\\n• Create custom workouts\\n• Set training zones\\n• Schedule assignments\\n• Manage locations\\n\\nContact admin@equilytics.com for access!');
+        }
+
+        function updateCount() {
+            const count = document.querySelectorAll('.workout-card').length;
+            document.getElementById('workoutCount').textContent = count + ' workout' + (count !== 1 ? 's' : '') + ' scheduled';
+        }
+
+        function showPrintModal() {
+            document.getElementById('printModal').classList.add('show');
+        }
+
+        function closePrintModal() {
+            document.getElementById('printModal').classList.remove('show');
+        }
+
+        function selectPrintDate(element, date) {
+            document.querySelectorAll('.date-option').forEach(opt => opt.classList.remove('selected'));
+            element.classList.add('selected');
+            printDate = date;
+            
+            // Update horse count based on selection
+            const counts = { today: 10, tomorrow: 8, dayafter: 12 };
+            document.querySelector('.horse-count').textContent = counts[date] + ' horses scheduled for selected date';
+        }
+
+        function selectOrg(element, org) {
+            document.querySelectorAll('.org-option').forEach(opt => opt.classList.remove('selected'));
+            document.querySelectorAll('.org-icon').forEach(icon => icon.classList.remove('selected'));
+            element.classList.add('selected');
+            element.querySelector('.org-icon').classList.add('selected');
+            printOrg = org;
+        }
+
+        function doPrint() {
+            const dateNames = {
+                'today': 'Monday, October 21, 2025',
+                'tomorrow': 'Tuesday, October 22, 2025', 
+                'dayafter': 'Wednesday, October 23, 2025'
+            };
+
+            // Expanded sample data for realistic 150-horse stable demonstration
+            const allHorses = [
+                { name: "Torranzino", workout: "1200m home 400 in 24 sec", zone: "5", location: "Horsham Track" },
+                { name: "Steparty", workout: "2 x 5min 4deg 1min rec 30km/hr", zone: "2", location: "High Speed Treadmill" },
+                { name: "Poison Chalice", workout: "Jump Out - 600m barrier trial", zone: "5", location: "Major Race Track" },
+                { name: "Thunder Strike", workout: "3000m steady gallop", zone: "3", location: "Major Race Track" },
+                { name: "Golden Arrow", workout: "Pool session 20min", zone: "2", location: "Pool" },
+                { name: "Midnight Express", workout: "Sand track 2400m moderate", zone: "4", location: "Sand Track" },
+                { name: "Lightning Bolt", workout: "Interval training 8x400m", zone: "3", location: "High Speed Treadmill" },
+                { name: "Storm Chaser", workout: "Endurance gallop 4000m", zone: "4", location: "Major Race Track" },
+                { name: "Fire Spirit", workout: "Sprint work 6x200m", zone: "5", location: "Sand Track" },
+                { name: "Ocean Wave", workout: "Recovery swim 15min", zone: "1", location: "Pool" },
+                { name: "Desert Wind", workout: "Hill work intervals", zone: "4", location: "Hill Track" },
+                { name: "Mountain King", workout: "Long slow distance", zone: "2", location: "Horsham Track" },
+                { name: "Valley Queen", workout: "Tempo run 2000m", zone: "3", location: "Major Race Track" },
+                { name: "River Dance", workout: "Water treadmill 25min", zone: "2", location: "Water Treadmill" },
+                { name: "Sky Walker", workout: "Plyometric jumps", zone: "4", location: "Training Arena" }
+            ];
+
+            const orgMethod = printOrg === 'zone' ? 'Training Zone' : 'Training Location';
+            
+            // Group horses by selected organization method
+            const groups = {};
+            allHorses.forEach(horse => {
+                const key = printOrg === 'zone' ? `Zone ${horse.zone}` : horse.location;
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(horse);
+            });
+
+            // Sort groups and horses alphabetically
+            const sortedGroups = {};
+            Object.keys(groups).sort().forEach(key => {
+                sortedGroups[key] = groups[key].sort((a, b) => a.name.localeCompare(b.name));
+            });
+
+            let groupsHtml = '';
+            Object.entries(sortedGroups).forEach(([groupName, horses]) => {
+                groupsHtml += `
+                    <div class="group-row">
+                        <div class="group-label">
+                            <strong>${groupName}</strong><br>
+                            <span class="count">(${horses.length} horse${horses.length !== 1 ? 's' : ''})</span>
+                        </div>
+                        <div class="horses-list">
+                `;
+                
+                horses.forEach(horse => {
+                    const details = printOrg === 'zone' ? horse.location : `Zone ${horse.zone}`;
+                    groupsHtml += `
+                        <div class="horse-line">
+                            <div class="horse-info">
+                                <span class="horse-name">${horse.name}</span>
+                                <span class="workout">${horse.workout}</span>
+                                <span class="details">${details}</span>
+                            </div>
+                            <div class="checkbox"></div>
+                        </div>
+                    `;
+                });
+                
+                groupsHtml += `
+                        </div>
+                    </div>
+                `;
+            });
+            
+            const printContent = `
+                <!DOCTYPE html>
+                <html><head>
+                <title>Training Schedule - ${dateNames[printDate]}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.3; padding: 12mm; margin: 0; }
+                    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 15px; }
+                    .header h1 { font-size: 18px; font-weight: bold; margin-bottom: 4px; }
+                    .header h2 { font-size: 15px; margin-bottom: 3px; }
+                    .header p { font-size: 11px; color: #555; }
+                    
+                    .group-row { display: flex; margin-bottom: 15px; border-bottom: 1px solid #ddd; padding-bottom: 10px; page-break-inside: avoid; }
+                    .group-label { width: 140px; flex-shrink: 0; padding-right: 15px; border-right: 2px solid #3b82f6; }
+                    .group-label strong { font-size: 12px; color: #1d4ed8; }
+                    .count { font-size: 9px; color: #666; }
+                    
+                    .horses-list { flex: 1; padding-left: 15px; }
+                    .horse-line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+                    .horse-info { flex: 1; display: flex; align-items: center; gap: 10px; }
+                    .horse-name { font-weight: bold; min-width: 100px; }
+                    .workout { flex: 1; color: #333; }
+                    .details { font-size: 9px; color: #666; min-width: 80px; text-align: right; }
+                    .checkbox { width: 14px; height: 14px; border: 1.5px solid #374151; border-radius: 2px; margin-left: 10px; }
+                    
+                    .footer { margin-top: 20px; padding-top: 10px; border-top: 1px solid #ddd; 
+                             font-size: 9px; color: #666; display: flex; justify-content: space-between; }
+                    
+                    @media print {
+                        body { padding: 8mm; font-size: 10px; }
+                        .header { margin-bottom: 12px; }
+                        .group-row { margin-bottom: 12px; page-break-inside: avoid; }
+                        .horse-line { margin-bottom: 4px; }
+                    }
+                </style>
+                </head><body>
+                <div class="header">
+                    <h1>🐎 Equilytics Training Schedule</h1>
+                    <h2>${dateNames[printDate]}</h2>
+                    <p>Organized by: ${orgMethod} • ${allHorses.length} horses scheduled • Demo Version</p>
+                </div>
+                
+                ${groupsHtml}
+                
+                <div class="footer">
+                    <div>Generated: ${new Date().toLocaleString()}</div>
+                    <div>Equilytics EMS - Professional Horse Training Management</div>
+                </div>
+                </body></html>
+            `;
+            
+            const printWindow = window.open('', '_blank', 'width=800,height=600');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            
+            // Auto-focus print window and show print dialog
+            setTimeout(() => {
+                printWindow.focus();
+                printWindow.print();
+            }, 500);
+            
+            closePrintModal();
+        }
+
+        // Initialize demo with welcome message
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                alert('🐎 Welcome to Equilytics EMS Demo!\\n\\nThis demonstrates our professional horse training management system.\\n\\n✅ Click TODAY/TOMORROW to see different horses\\n✅ Test the Print functionality (purple button)\\n✅ Try both organization methods\\n\\nPerfect for stables with 25-150 horses!\\n\\nContact: admin@equilytics.com');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
